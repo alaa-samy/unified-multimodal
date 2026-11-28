@@ -218,9 +218,35 @@ def _ensure_index_compatible():
     if _index_checked or _index_dimension is None:
         return
 
-    # Do not rely only on config.projection_dim: Transformers model-output
-    # classes and nested SigLIP configs differ between versions. The encoder
-    # probe measures the exact vector that will be multiplied by the index.
+    # 1) Model identity: index_metadata.json records which model built the
+    # index. SigLIP-base and CLIP-Large both output 768 dimensions, so the
+    # dimension probe below CANNOT catch a SigLIP/CLIP mixup -- only the
+    # recorded model name can. Missing/unreadable metadata (older indexes)
+    # skips this check gracefully.
+    meta_path = DATA_DIR / "index_metadata.json"
+    try:
+        with open(meta_path, encoding="utf-8") as f:
+            meta = json.load(f)
+        indexed_model = str(meta.get("embedding_model", "")).strip()
+        if indexed_model and indexed_model != _embedding_model_name:
+            raise RuntimeError(
+                f"Embedding/index model mismatch: index was built with "
+                f"'{indexed_model}' but the server loaded '{_embedding_model_name}'. "
+                f"Vectors from different models are NOT comparable even when "
+                f"dimensions match. Rebuild the index with the same model: "
+                f"set EMBEDDING_MODEL={indexed_model} and run "
+                f"python preprocess_pix3d.py (or point EMBEDDING_MODEL at the "
+                f"indexed model)."
+            )
+    except FileNotFoundError:
+        pass
+    except RuntimeError:
+        raise
+    except Exception:
+        pass  # unreadable metadata: fall back to the dimension probe only
+
+    # 2) Dimension probe: measures the exact vector that will be multiplied
+    # by the index (config.projection_dim is unreliable across versions).
     probe = encode_text(_clip_model, _clip_proc, ["dimension probe"], DEVICE)
     actual = int(probe.shape[-1])
     if actual != int(_index_dimension):

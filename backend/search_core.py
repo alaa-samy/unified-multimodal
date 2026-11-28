@@ -100,9 +100,23 @@ _PAT2NAME = {s: c for c, syns in PATTERN_SYNONYMS.items() for s in syns}
 
 # ------------------------------------------------------------------ text helpers
 _VOCAB = sorted(set(_SYN2CAT) | set(_ALIAS2COLOR) | set(_MAT2NAME) | set(_PAT2NAME))
+# Everyday conversational words that fuzzy matching must NEVER touch. Without
+# this guard, difflib happily rewrites common speech into furniture vocabulary
+# at the 0.75 cutoff (measured: want->walnut 0.80, come->chrome 0.80,
+# came->cane 0.89, very->vert 0.80, than->tan 0.75, plus->plush 0.80,
+# close->closet 0.77, take->teak 0.80). Each bogus hit then poisons the query
+# (e.g. a fake material=wood raising the text weight to 0.75).
 _NO_CORRECT = {"read", "reed", "wood", "would", "board", "tablet", "stable",
                "cable", "label", "bead", "teak", "oak", "wide", "wine", "while",
-               "whole", "write", "wire", "brow", "rows", "tall", "tell"}
+               "whole", "write", "wire", "brow", "rows", "tall", "tell",
+               # conversational guard list
+               "want", "wants", "come", "comes", "came", "very", "than", "then",
+               "plus", "close", "take", "takes", "took", "make", "makes",
+               "just", "also", "some", "same", "have", "gone", "done",
+               "mine", "this", "that", "there", "here", "when", "what",
+               "with", "will", "your", "from", "over", "under", "show",
+               "give", "need", "like", "love", "looking", "please",
+               "really", "something", "anything", "instead", "about"}
 _TYPOS = {"sopha": "sofa", "soaf": "sofa", "coatch": "couch", "wardope": "wardrobe",
           "wardorbe": "wardrobe", "wardrop": "wardrobe", "wardobe": "wardrobe",
           "cahir": "chair", "chiar": "chair", "tabel": "table", "lmap": "lamp",
