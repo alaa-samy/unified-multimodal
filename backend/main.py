@@ -53,7 +53,8 @@ import numpy as np
 import faiss
 import torch
 from PIL import Image
-from fastapi import FastAPI, File, Form, HTTPException, UploadFile
+from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
+from upload_utils import collect_upload_files
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from dotenv import load_dotenv
@@ -654,9 +655,9 @@ async def get_product(product_id: int):
 
 @app.post("/search/intelligent")
 async def search(
+    request: Request,
     query: Optional[str] = Form(""),
     file:  Optional[UploadFile] = File(None),        # legacy single-image field
-    files: Optional[List[UploadFile]] = File(None), # NEW: multiple images
     image: Optional[UploadFile] = File(None),       # legacy alias
     audio: Optional[UploadFile] = File(None),
     top_k: int = Form(10),
@@ -759,7 +760,12 @@ async def search(
     # ---------------- image(s) ----------------
     # Collect uploads from every supported field name (legacy single "file"/"image"
     # plus the new repeated "files" field). Order is preserved.
-    img_uploads = [f for f in ([file] + list(files or []) + [image]) if f is not None]
+    # Collect uploads from every supported field name (the repeated "files"
+    # field plus the legacy single "file"/"image" fields). Order is preserved.
+    # Parsed manually - see upload_utils.py: declaring the repeated field as
+    # Optional[List[UploadFile]] makes FastAPI reject a SINGLE attached image
+    # with 422 "Input should be a valid list".
+    img_uploads = await collect_upload_files(request, file, image)
     for img_upload in img_uploads:
         try:
             data = await img_upload.read()

@@ -530,14 +530,25 @@ def serve():
 
     @api.post("/search/intelligent")
     async def intelligent_search(
+        request: Request,
         query: str = Form(""),
         image: Optional[UploadFile] = File(None),
         top_k: int = Form(10),
     ):
         try:
             image_bytes = None
+            # The frontend attaches images under the repeated "files" field;
+            # fall back to the legacy single "image" field.
+            uploads = []
+            try:
+                form = await request.form()
+                uploads = [v for v in form.getlist("files") if hasattr(v, "read")]
+            except Exception:
+                uploads = []
             if image is not None:
-                image_bytes = await image.read()
+                uploads.append(image)
+            if uploads:
+                image_bytes = await uploads[0].read()
 
             top_k_value = max(1, min(int(top_k), 20))
             results = search_products(query=query, image_bytes=image_bytes, top_k=top_k_value)
