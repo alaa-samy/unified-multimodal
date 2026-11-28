@@ -44,10 +44,11 @@ import json
 import shutil
 import tempfile
 import asyncio
+import itertools
 import threading
 import traceback
 from pathlib import Path
-from typing import List, Optional
+from typing import Dict, List, Optional
 
 # Load .env.local / .env BEFORE importing modules that read env at import
 # time (embedding_backend.DEFAULT_MODEL, search_core ranges, vlm_understanding).
@@ -677,6 +678,51 @@ async def get_product(product_id: int):
     }
 
 
+# ============================================================
+# Checkout (in-memory cart) -- gap-list point 1
+# The frontend (useCart.tsx / CartDrawer.tsx) calls /checkout/* on THIS app
+# (uvicorn main:app). The routes previously lived only in server.py, the
+# alternate clean-architecture entry point, so every "Add to cart" silently
+# failed with 404. These routes keep the same contract as server.py's
+# router but need no database -- free, dependency-free, per-session state.
+# ============================================================
+
+_carts: Dict[str, List[Dict]] = {}
+_orders: Dict[str, List[Dict]] = {}
+_order_counter = itertools.count(1)
+_cart_lock = threading.Lock()
+
+
+@app.post("/checkout/cart/add/{product_id}")
+async def checkout_cart_add(product_id: int, session_id: str = "default"):
+    with _cart_lock:
+        _carts.setdefault(session_id, []).append({"product_id": product_id})
+    print(f"[CHECKOUT] product {product_id} added to cart (session={session_id})")
+    return {"status": "success", "message": f"Product {product_id} added to cart",
+            "session_id": session_id}
+
+
+@app.get("/checkout/cart")
+async def checkout_cart_get(session_id: str = "default"):
+    with _cart_lock:
+        items = list(_carts.get(session_id, []))
+    return {"session_id": session_id, "items": items}
+
+
+@app.post("/checkout/order")
+async def checkout_order(session_id: str = "default"):
+    with _cart_lock:
+        items = _carts.get(session_id, [])
+        if not items:
+            raise HTTPException(400, detail="Cart is empty")
+        order_id = next(_order_counter)
+        _orders.setdefault(session_id, []).append(
+            {"order_id": order_id, "items": items, "status": "completed"})
+        _carts[session_id] = []
+    print(f"[CHECKOUT] order {order_id} placed ({len(items)} items, session={session_id})")
+    return {"status": "success", "order_id": order_id, "item_count": len(items)}
+
+
 @app.post("/search/intelligent")
 async def search(
     request: Request,
@@ -854,6 +900,12 @@ async def search(
             if tmp and os.path.exists(tmp):
                 os.remove(tmp)
 
+    inferred = meta.get("inferred_category")
+    if inferred and not category_filter:
+        print(f"[SEARCH] category inferred from image: {inferred!r} "
+              f"({meta.get('category_votes', 0)}/10 neighbour votes, "
+              f"boost={meta.get('category_boost', 0):.2f})")
+
     parts = (["text"] if typed_query else []) + \
             ((["image"] if img_count == 1 else ["images"]) if img_count else []) + \
             (["voice"] if voice_query else [])
@@ -870,6 +922,7 @@ async def search(
         "category_filter": category_filter or meta.get("inferred_category"),
         "material_filter": material_filter, "pattern_filter": pattern_filter,
         "low_confidence": meta.get("low_confidence", False),
+        "category_votes": meta.get("category_votes"),
         "vlm_understanding": vlm_info,
         "search_mode": mode,
         "fallback_tier": fallback_tier,
