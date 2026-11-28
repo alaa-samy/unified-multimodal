@@ -20,6 +20,7 @@ What changed vs. the old main.py
      the gap where "black leather sofa with printed pattern" degraded to just
      "black sofa".
 """
+import os
 import re
 import difflib
 from collections import Counter
@@ -170,14 +171,31 @@ def extract_pattern(text: str) -> Optional[str]:
 
 # ------------------------------------------------------------------ ranking
 COLOR_W = 4.0        # z-units added for a perfect color match
-CAT_BOOST = 2.0      # z-units added for the image-inferred category
 MISC_PENALTY = 1.0   # Pix3D 'misc'/'tool' are noisy classes
-# Typical RAW CLIP ViT-B/32 cosine ranges (heuristics - print text_cos/image_cos for a few
-# good and bad queries on YOUR data and adjust). z-scores can't be used for confidence:
+
+# Cosine ranges are MODEL-AWARE because SigLIP and CLIP live on different
+# similarity scales (measured on furniture photos, SigLIP-base-patch16-224:
+# text-image good match ~0.09, unrelated ~-0.03; image-image unrelated median
+# ~0.53, same-category ~0.74, near-duplicate ~0.93). The previous CLIP-tuned
+# ranges mapped EVERY SigLIP text cosine to relevance 0 (all scores stuck at
+# 13-15%) and saturated image scores at 98-99%.
+if "siglip" in os.getenv("EMBEDDING_MODEL", "google/siglip-base-patch16-224").lower():
+    TEXT_COS_RANGE = (0.00, 0.12)    # text->image: unrelated <= 0.0, good ~0.09-0.12
+    IMAGE_COS_RANGE = (0.60, 0.95)   # image->image: unrelated ~0.53, same-cat ~0.74
+else:  # CLIP ViT (EMBEDDING_MODEL=clip -> openai/clip-vit-large-patch14)
+    TEXT_COS_RANGE = (0.18, 0.32)    # text->image: unrelated ~0.15-0.20, good ~0.28-0.34
+    IMAGE_COS_RANGE = (0.55, 0.92)   # image->image
+# Ranges are heuristics - print text_cos/image_cos for a few good and bad
+# queries on YOUR data and adjust. z-scores can't be used for confidence:
 # the best of 10,000 random items always has z ~ 3.7, even for a nonsense query.
-TEXT_COS_RANGE = (0.18, 0.32)    # text->image: unrelated ~0.15-0.20, good match ~0.28-0.34
-IMAGE_COS_RANGE = (0.55, 0.92)   # image->image
 LOW_CONF_REL = 0.35              # best relevance below this => low_confidence
+
+# "...but in black" + photo: the user means THIS ITEM in a different color.
+# When the image query's category is inferred from its nearest neighbours,
+# the boost scales with the neighbour vote share (n of top-10): a strong
+# majority (n>=7) can outweigh the colour boost (COLOR_W), so black tables
+# beat black sofas for a nightstand photo; a weak majority (6/10) cannot.
+CAT_BOOST_MAX = 6.0
 
 
 def _rel(x: float, rng) -> float:
@@ -236,7 +254,10 @@ class CatalogIndex:
             cat, n = Counter(self.cats[top]).most_common(1)[0]
             if n >= 6 and cat not in ("misc", "tool"):
                 meta["inferred_category"] = cat
-                final = final + CAT_BOOST * (self.cats == cat)
+                meta["category_votes"] = int(n)
+                cat_boost = CAT_BOOST_MAX * (n / 10.0)
+                meta["category_boost"] = float(cat_boost)
+                final = final + cat_boost * (self.cats == cat)
         if not category and not meta["inferred_category"]:
             final = final - MISC_PENALTY * np.isin(self.cats, ["misc", "tool"])
 
