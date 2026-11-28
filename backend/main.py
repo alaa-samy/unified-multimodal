@@ -49,6 +49,17 @@ import traceback
 from pathlib import Path
 from typing import List, Optional
 
+# Load .env.local / .env BEFORE importing modules that read env at import
+# time (embedding_backend.DEFAULT_MODEL, search_core ranges, vlm_understanding).
+from dotenv import load_dotenv
+
+_base = Path(__file__).parent
+for _f in [_base / ".env.local", _base / ".env"]:
+    if _f.exists():
+        load_dotenv(dotenv_path=str(_f), override=True)
+        print(f"Loaded: {_f.name}")
+        break
+
 import numpy as np
 import faiss
 import torch
@@ -57,8 +68,6 @@ from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from upload_utils import collect_upload_files
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
-from dotenv import load_dotenv
-
 import vlm_understanding
 from search_core import (CatalogIndex, COLOR_ALIASES, extract_color,
                          extract_category, extract_material, extract_pattern,
@@ -66,17 +75,6 @@ from search_core import (CatalogIndex, COLOR_ALIASES, extract_color,
 from embedding_backend import DEFAULT_MODEL, encode_image, encode_text, load_embedding_model
 
 import requests
-
-# ============================================================
-# Environment
-# ============================================================
-
-_base = Path(__file__).parent
-for _f in [_base / ".env.local", _base / ".env"]:
-    if _f.exists():
-        load_dotenv(dotenv_path=str(_f), override=True)
-        print(f"Loaded: {_f.name}")
-        break
 
 # ============================================================
 # Config
