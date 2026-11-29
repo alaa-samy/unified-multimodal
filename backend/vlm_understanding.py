@@ -63,6 +63,10 @@ COGVLM_MODEL_ID = os.getenv("COGVLM_MODEL_ID", "THUDM/cogvlm-base-224")
 # filter; the category stays inferred from the CLIP image neighbours instead.
 VLM_CATEGORY_FILTER = os.getenv("VLM_CATEGORY_FILTER", "1") == "1"
 VLM_TIMEOUT = int(os.getenv("VLM_TIMEOUT", "30"))
+# Keep the model resident in Ollama's RAM after a request (seconds). Ollama's
+# default 5-minute idle unload forces a 1-3 min cold reload on the first
+# search of every demo session; raising this keeps llava warm throughout.
+VLM_KEEP_ALIVE = int(os.getenv("VLM_KEEP_ALIVE", "1800"))
 
 _PROMPT = (
     "Look at this furniture product photo. Answer with ONLY a JSON object, "
@@ -150,6 +154,7 @@ def _describe_ollama(image_path: str) -> Optional[Dict[str, str]]:
         f"{OLLAMA_URL}/api/generate",
         json={"model": VLM_OLLAMA_MODEL, "prompt": _PROMPT,
               "images": [b64], "stream": False,
+              "keep_alive": VLM_KEEP_ALIVE,
               "options": {"temperature": 0}},
         timeout=VLM_TIMEOUT,
     )
