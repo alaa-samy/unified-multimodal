@@ -55,10 +55,14 @@ for obj in obj_files:
     # OBJ lives at model/<category>/<model_id>/model.obj -> id is the parent folder
     model_id = obj.parent.name
     category = obj.parent.parent.name
-    glb = glb_by_id.get(model_id)
+    # Prefer the exact category path (numeric ids like 0001 repeat across
+    # categories); fall back to a global id lookup only if that misses.
+    glb = GLB_ROOT / category / f"{model_id}.glb"
+    if not glb.exists():
+        glb = glb_by_id.get(model_id)
     if glb is None and len(unmatched_samples) < 3:
         unmatched_samples.append(f"{obj} (expected glb/{category}/{model_id}.glb)")
-    if glb is None:
+    if glb is None or not glb.exists():
         continue
     matched += 1
     o_size = obj.stat().st_size
