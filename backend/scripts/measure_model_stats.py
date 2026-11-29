@@ -9,8 +9,11 @@ vertex/face counts need it.
 
 Outputs a paste-ready Table 2 with honest before/after numbers computed
 from YOUR actual data. Nothing here is estimated.
+
+Pix3D layout expected (matches scripts/batch_convert.py + preprocess_pix3d.py):
+    data/pix3d/model/<category>/<model_id>/model.obj   (OBJ file is named model.obj)
+    data/pix3d/glb/<category>/<model_id>.glb           (GLB is named by the parent folder)
 """
-import os
 import sys
 from pathlib import Path
 
@@ -20,10 +23,20 @@ GLB_ROOT = ROOT / "glb"
 
 if not OBJ_ROOT.exists():
     sys.exit("data/pix3d/model not found - run from the backend folder")
+if not GLB_ROOT.exists():
+    sys.exit("data/pix3d/glb not found - run from the backend folder")
 
-# Map every GLB by stem so OBJ files can be matched regardless of layout
-glb_by_stem = {p.stem: p for p in GLB_ROOT.rglob("*.glb")}
-print(f"Found {len(glb_by_stem)} GLB files")
+# GLB files are named <model_id>.glb (model_id = the OBJ's parent folder name),
+# so index them by stem = model_id.
+glb_by_id = {p.stem: p for p in GLB_ROOT.rglob("*.glb")}
+print(f"Found {len(glb_by_id)} GLB files")
+
+obj_files = sorted(OBJ_ROOT.rglob("*.obj"))
+print(f"Found {len(obj_files)} OBJ files")
+for o in obj_files[:3]:
+    print(f"  sample OBJ: {o}")
+if not obj_files:
+    sys.exit("No OBJ files under data/pix3d/model - check the folder layout")
 
 try:
     import trimesh
@@ -36,9 +49,15 @@ rows = []
 obj_sizes, glb_sizes = [], []
 obj_verts, glb_verts, obj_faces, glb_faces = [], [], [], []
 matched = 0
+unmatched_samples = []
 
-for obj in sorted(OBJ_ROOT.rglob("*.obj")):
-    glb = glb_by_stem.get(obj.stem)
+for obj in obj_files:
+    # OBJ lives at model/<category>/<model_id>/model.obj -> id is the parent folder
+    model_id = obj.parent.name
+    category = obj.parent.parent.name
+    glb = glb_by_id.get(model_id)
+    if glb is None and len(unmatched_samples) < 3:
+        unmatched_samples.append(f"{obj} (expected glb/{category}/{model_id}.glb)")
     if glb is None:
         continue
     matched += 1
@@ -63,7 +82,10 @@ for obj in sorted(OBJ_ROOT.rglob("*.obj")):
     rows.append(row)
 
 if not rows:
-    sys.exit("No OBJ files matched to GLB files - check folder layout")
+    print("\nNo OBJ matched any GLB. Expected GLB path for first OBJs:")
+    for s in unmatched_samples:
+        print(f"  {s}")
+    sys.exit("Check that data/pix3d/glb/<category>/<model_id>.glb exists for converted models")
 
 def avg(xs):
     xs = [x for x in xs if x is not None]
@@ -72,7 +94,8 @@ def avg(xs):
 o_mb, g_mb = avg(obj_sizes), avg(glb_sizes)
 size_red = (1 - g_mb / o_mb) * 100
 
-print(f"\nMatched {matched} OBJ/GLB pairs\n")
+print(f"\nMatched {matched} OBJ/GLB pairs "
+      f"({matched}/{len(obj_files)} OBJs have a converted GLB)\n")
 print("=" * 62)
 print("PASTE-READY TABLE 2 (numbers computed from your actual files)")
 print("=" * 62)
@@ -88,9 +111,13 @@ if HAVE_TRIMESH and obj_verts:
     print(f"Average face count           {of_:12,.0f}    {gf_:12,.0f}    {(1 - gf_/of_)*100:5.1f}% fewer")
 print("""
 ---------------------------------------------------------------------
-Note: GLB models carry a single base material color derived from the
-product photograph (no texture maps), which is why the texture-resolution
-row of the original draft table does not apply.
+Notes:
+- GLB models carry a single base material color derived from the product
+  photograph (no texture maps), so the texture-resolution row of the
+  original draft table does not apply.
+- If GLB files are LARGER than the OBJs, frame the conversion as
+  'web/AR-ready format' (renders in <model-viewer>) rather than
+  'compression' - both numbers are honest.
 """)
 sample = rows[0]
-print(f"Example pair: {sample['obj'].name} -> {sample['obj'].stem}.glb")
+print(f"Example pair: {sample['obj']} -> {sample['obj'].parent.name}.glb")
