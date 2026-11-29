@@ -430,15 +430,9 @@ export default function SearchInterface() {
         animate: true,
       });
 
-      // Inject the generated image in the chat flow
-      push({
-        type: "user",
-        text: `(Use this generated image for search)`,
-        hasImage: true,
-        imagePreviews: [imageUrl],
-      });
-
-      // Pass it directly to handleSearch (as a single-element array now)
+      // Pass it directly to handleSearch (as a single-element array now).
+      // handleSearch renders the image-attached user message itself; pushing
+      // another preview here duplicated the same image twice in the chat.
       handleSearch({ query: "", images: [file], voiceText: "" });
     } catch (e) {
       console.error(e);
