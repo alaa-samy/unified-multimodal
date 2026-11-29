@@ -88,6 +88,9 @@ def test_describe_ollama_parses_response(monkeypatch, tmp_path):
     assert captured["url"] == "http://localhost:11434/api/generate"
     assert captured["body"]["model"] == vlm.VLM_OLLAMA_MODEL
     assert captured["body"]["images"][0] == base64.b64encode(b"fake").decode()
+    # keep_alive keeps the model resident in Ollama's RAM between searches
+    assert captured["body"]["keep_alive"] == vlm.VLM_KEEP_ALIVE
+    assert captured["body"]["options"]["temperature"] == 0
 
 
 def test_describe_ollama_failure_returns_none(monkeypatch, tmp_path):
