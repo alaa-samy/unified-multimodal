@@ -1,0 +1,299 @@
+{
+  "model": "openai/clip-vit-large-patch14",
+  "n_queries": 30,
+  "metrics": {
+    "P@5": {
+      "proposed": 0.807,
+      "text_only": 0.78,
+      "t": 0.52,
+      "p": null
+    },
+    "nDCG@10": {
+      "proposed": 0.757,
+      "text_only": 0.735,
+      "t": 0.44,
+      "p": null
+    },
+    "mean_time_ms": {
+      "proposed": 3818.4,
+      "text_only": 88.8
+    }
+  },
+  "nDCG_wins_ties_losses": [
+    18,
+    4,
+    8
+  ],
+  "per_query": [
+    {
+      "query": "gray chair",
+      "proposed_p5": 0.8,
+      "ablation_p5": 1.0,
+      "proposed_ndcg": 0.7104770117651426,
+      "ablation_ndcg": 1.0,
+      "proposed_ms": 111829.7,
+      "ablation_ms": 156.6
+    },
+    {
+      "query": "brown chair",
+      "proposed_p5": 0.8,
+      "ablation_p5": 1.0,
+      "proposed_ndcg": 0.7421246259355073,
+      "ablation_ndcg": 0.933745776545611,
+      "proposed_ms": 95.3,
+      "ablation_ms": 129.1
+    },
+    {
+      "query": "beige chair",
+      "proposed_p5": 0.6,
+      "ablation_p5": 0.6,
+      "proposed_ndcg": 0.5404673768993046,
+      "ablation_ndcg": 0.5040610795300535,
+      "proposed_ms": 122.6,
+      "ablation_ms": 82.0
+    },
+    {
+      "query": "white chair",
+      "proposed_p5": 1.0,
+      "ablation_p5": 1.0,
+      "proposed_ndcg": 1.0,
+      "ablation_ndcg": 0.8521705090845474,
+      "proposed_ms": 97.2,
+      "ablation_ms": 99.7
+    },
+    {
+      "query": "white table",
+      "proposed_p5": 1.0,
+      "ablation_p5": 1.0,
+      "proposed_ndcg": 1.0,
+      "ablation_ndcg": 1.0,
+      "proposed_ms": 98.0,
+      "ablation_ms": 94.6
+    },
+    {
+      "query": "black chair",
+      "proposed_p5": 1.0,
+      "ablation_p5": 0.8,
+      "proposed_ndcg": 1.0,
+      "ablation_ndcg": 0.8899541168509599,
+      "proposed_ms": 96.0,
+      "ablation_ms": 86.8
+    },
+    {
+      "query": "gray sofa",
+      "proposed_p5": 1.0,
+      "ablation_p5": 1.0,
+      "proposed_ndcg": 1.0,
+      "ablation_ndcg": 0.933745776545611,
+      "proposed_ms": 98.4,
+      "ablation_ms": 93.8
+    },
+    {
+      "query": "white sofa",
+      "proposed_p5": 1.0,
+      "ablation_p5": 1.0,
+      "proposed_ndcg": 1.0,
+      "ablation_ndcg": 0.866947989864271,
+      "proposed_ms": 82.9,
+      "ablation_ms": 86.7
+    },
+    {
+      "query": "gray table",
+      "proposed_p5": 1.0,
+      "ablation_p5": 0.8,
+      "proposed_ndcg": 0.9305687780632227,
+      "ablation_ndcg": 0.7655934900767002,
+      "proposed_ms": 88.2,
+      "ablation_ms": 86.2
+    },
+    {
+      "query": "navy sofa",
+      "proposed_p5": 0.2,
+      "ablation_p5": 0.8,
+      "proposed_ndcg": 0.09478836436955078,
+      "ablation_ndcg": 0.7600791051976192,
+      "proposed_ms": 90.6,
+      "ablation_ms": 78.4
+    },
+    {
+      "query": "beige table",
+      "proposed_p5": 0.8,
+      "ablation_p5": 0.4,
+      "proposed_ndcg": 0.8611375561264454,
+      "ablation_ndcg": 0.31204907722178066,
+      "proposed_ms": 87.3,
+      "ablation_ms": 83.3
+    },
+    {
+      "query": "navy chair",
+      "proposed_p5": 0.4,
+      "ablation_p5": 1.0,
+      "proposed_ndcg": 0.2685529228900211,
+      "ablation_ndcg": 0.7222954974312066,
+      "proposed_ms": 93.9,
+      "ablation_ms": 103.2
+    },
+    {
+      "query": "white bed",
+      "proposed_p5": 0.8,
+      "ablation_p5": 0.8,
+      "proposed_ndcg": 0.7015099647232446,
+      "ablation_ndcg": 0.5022037311331264,
+      "proposed_ms": 85.3,
+      "ablation_ms": 101.4
+    },
+    {
+      "query": "black table",
+      "proposed_p5": 1.0,
+      "ablation_p5": 0.8,
+      "proposed_ndcg": 0.933745776545611,
+      "ablation_ndcg": 0.8611375561264454,
+      "proposed_ms": 89.9,
+      "ablation_ms": 82.6
+    },
+    {
+      "query": "white desk",
+      "proposed_p5": 1.0,
+      "ablation_p5": 1.0,
+      "proposed_ndcg": 1.0,
+      "ablation_ndcg": 1.0,
+      "proposed_ms": 94.6,
+      "ablation_ms": 89.5
+    },
+    {
+      "query": "navy bed",
+      "proposed_p5": 0.2,
+      "ablation_p5": 0.2,
+      "proposed_ndcg": 0.35687885840597894,
+      "ablation_ndcg": 0.21726071285222986,
+      "proposed_ms": 100.0,
+      "ablation_ms": 82.1
+    },
+    {
+      "query": "black sofa",
+      "proposed_p5": 1.0,
+      "ablation_p5": 0.6,
+      "proposed_ndcg": 0.9216017310213247,
+      "ablation_ndcg": 0.5040610795300535,
+      "proposed_ms": 71.6,
+      "ablation_ms": 89.3
+    },
+    {
+      "query": "black desk",
+      "proposed_p5": 1.0,
+      "ablation_p5": 1.0,
+      "proposed_ndcg": 1.0,
+      "ablation_ndcg": 0.8572048559638628,
+      "proposed_ms": 82.6,
+      "ablation_ms": 97.9
+    },
+    {
+      "query": "brown sofa",
+      "proposed_p5": 0.6,
+      "ablation_p5": 1.0,
+      "proposed_ndcg": 0.6429424283490954,
+      "ablation_ndcg": 0.9305687780632227,
+      "proposed_ms": 91.8,
+      "ablation_ms": 94.4
+    },
+    {
+      "query": "navy table",
+      "proposed_p5": 0.2,
+      "ablation_p5": 0.0,
+      "proposed_ndcg": 0.09478836436955078,
+      "ablation_ndcg": 0.0,
+      "proposed_ms": 73.7,
+      "ablation_ms": 69.5
+    },
+    {
+      "query": "beige desk",
+      "proposed_p5": 0.6,
+      "ablation_p5": 1.0,
+      "proposed_ndcg": 0.48153499054313026,
+      "ablation_ndcg": 0.9266360779006401,
+      "proposed_ms": 85.9,
+      "ablation_ms": 83.8
+    },
+    {
+      "query": "brown table",
+      "proposed_p5": 0.8,
+      "ablation_p5": 0.4,
+      "proposed_ndcg": 0.5637884576902256,
+      "ablation_ndcg": 0.32506401244400185,
+      "proposed_ms": 84.6,
+      "ablation_ms": 77.2
+    },
+    {
+      "query": "black bed",
+      "proposed_p5": 1.0,
+      "ablation_p5": 0.8,
+      "proposed_ndcg": 0.7819835854675755,
+      "ablation_ndcg": 0.84860265890399,
+      "proposed_ms": 95.3,
+      "ablation_ms": 81.8
+    },
+    {
+      "query": "white bookcase",
+      "proposed_p5": 1.0,
+      "ablation_p5": 1.0,
+      "proposed_ndcg": 1.0,
+      "ablation_ndcg": 1.0,
+      "proposed_ms": 127.8,
+      "ablation_ms": 69.3
+    },
+    {
+      "query": "beige sofa",
+      "proposed_p5": 0.8,
+      "ablation_p5": 0.2,
+      "proposed_ndcg": 0.7136540102475308,
+      "ablation_ndcg": 0.22009176629808017,
+      "proposed_ms": 87.1,
+      "ablation_ms": 72.7
+    },
+    {
+      "query": "white wardrobe",
+      "proposed_p5": 1.0,
+      "ablation_p5": 1.0,
+      "proposed_ndcg": 1.0,
+      "ablation_ndcg": 0.9266360779006401,
+      "proposed_ms": 72.7,
+      "ablation_ms": 65.9
+    },
+    {
+      "query": "gray bed",
+      "proposed_p5": 0.6,
+      "ablation_p5": 0.6,
+      "proposed_ndcg": 0.5174612499126158,
+      "ablation_ndcg": 0.7759944384848244,
+      "proposed_ms": 212.7,
+      "ablation_ms": 78.5
+    },
+    {
+      "query": "green sofa",
+      "proposed_p5": 1.0,
+      "ablation_p5": 1.0,
+      "proposed_ndcg": 1.0,
+      "ablation_ndcg": 1.0,
+      "proposed_ms": 68.6,
+      "ablation_ms": 91.3
+    },
+    {
+      "query": "pink chair",
+      "proposed_p5": 1.0,
+      "ablation_p5": 1.0,
+      "proposed_ndcg": 1.0,
+      "ablation_ndcg": 0.9305687780632227,
+      "proposed_ms": 61.5,
+      "ablation_ms": 77.8
+    },
+    {
+      "query": "green chair",
+      "proposed_p5": 1.0,
+      "ablation_p5": 0.6,
+      "proposed_ndcg": 0.8521705090845474,
+      "ablation_ndcg": 0.6879509227782195,
+      "proposed_ms": 86.8,
+      "ablation_ms": 77.3
+    }
+  ]
+}

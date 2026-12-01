@@ -1,0 +1,182 @@
+[
+  {
+    "query": "gray chair",
+    "color": "gray",
+    "category": "chair",
+    "group_size": 771
+  },
+  {
+    "query": "brown chair",
+    "color": "brown",
+    "category": "chair",
+    "group_size": 721
+  },
+  {
+    "query": "beige chair",
+    "color": "beige",
+    "category": "chair",
+    "group_size": 554
+  },
+  {
+    "query": "white chair",
+    "color": "white",
+    "category": "chair",
+    "group_size": 515
+  },
+  {
+    "query": "white table",
+    "color": "white",
+    "category": "table",
+    "group_size": 488
+  },
+  {
+    "query": "black chair",
+    "color": "black",
+    "category": "chair",
+    "group_size": 472
+  },
+  {
+    "query": "gray sofa",
+    "color": "gray",
+    "category": "sofa",
+    "group_size": 458
+  },
+  {
+    "query": "white sofa",
+    "color": "white",
+    "category": "sofa",
+    "group_size": 347
+  },
+  {
+    "query": "gray table",
+    "color": "gray",
+    "category": "table",
+    "group_size": 298
+  },
+  {
+    "query": "navy sofa",
+    "color": "navy",
+    "category": "sofa",
+    "group_size": 263
+  },
+  {
+    "query": "beige table",
+    "color": "beige",
+    "category": "table",
+    "group_size": 262
+  },
+  {
+    "query": "navy chair",
+    "color": "navy",
+    "category": "chair",
+    "group_size": 245
+  },
+  {
+    "query": "white bed",
+    "color": "white",
+    "category": "bed",
+    "group_size": 243
+  },
+  {
+    "query": "black table",
+    "color": "black",
+    "category": "table",
+    "group_size": 231
+  },
+  {
+    "query": "white desk",
+    "color": "white",
+    "category": "desk",
+    "group_size": 217
+  },
+  {
+    "query": "navy bed",
+    "color": "navy",
+    "category": "bed",
+    "group_size": 210
+  },
+  {
+    "query": "black sofa",
+    "color": "black",
+    "category": "sofa",
+    "group_size": 202
+  },
+  {
+    "query": "black desk",
+    "color": "black",
+    "category": "desk",
+    "group_size": 157
+  },
+  {
+    "query": "brown sofa",
+    "color": "brown",
+    "category": "sofa",
+    "group_size": 154
+  },
+  {
+    "query": "navy table",
+    "color": "navy",
+    "category": "table",
+    "group_size": 149
+  },
+  {
+    "query": "beige desk",
+    "color": "beige",
+    "category": "desk",
+    "group_size": 148
+  },
+  {
+    "query": "brown table",
+    "color": "brown",
+    "category": "table",
+    "group_size": 142
+  },
+  {
+    "query": "black bed",
+    "color": "black",
+    "category": "bed",
+    "group_size": 135
+  },
+  {
+    "query": "white bookcase",
+    "color": "white",
+    "category": "bookcase",
+    "group_size": 118
+  },
+  {
+    "query": "beige sofa",
+    "color": "beige",
+    "category": "sofa",
+    "group_size": 116
+  },
+  {
+    "query": "white wardrobe",
+    "color": "white",
+    "category": "wardrobe",
+    "group_size": 109
+  },
+  {
+    "query": "gray bed",
+    "color": "gray",
+    "category": "bed",
+    "group_size": 96
+  },
+  {
+    "query": "green sofa",
+    "color": "green",
+    "category": "sofa",
+    "group_size": 96
+  },
+  {
+    "query": "pink chair",
+    "color": "pink",
+    "category": "chair",
+    "group_size": 93
+  },
+  {
+    "query": "green chair",
+    "color": "green",
+    "category": "chair",
+    "group_size": 91
+  }
+]
