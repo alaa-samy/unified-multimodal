@@ -946,6 +946,14 @@ IMAGE_GEN_ATTEMPTS = int(os.getenv("IMAGE_GEN_ATTEMPTS", "3"))
 IMAGE_GEN_RETRY_DELAY = float(os.getenv("IMAGE_GEN_RETRY_DELAY", "10"))
 IMAGE_GEN_MIN_INTERVAL = float(os.getenv("IMAGE_GEN_MIN_INTERVAL", "45"))
 _IMAGEGEN_STATE = {"last_success": 0.0}
+# Optional: a free Pollinations API key (sk_..., from enter.pollinations.ai) sent
+# as "Authorization: Bearer <key>". With a key the anonymous global 503 limit and
+# the 1-image-per-45s per-IP budget no longer apply, so the self-throttle and the
+# retry loop effectively never trigger. Keyless behavior is unchanged when unset.
+IMAGE_GEN_TOKEN = os.getenv("IMAGE_GEN_TOKEN", "").strip()
+# Optional: override the endpoint base (e.g. the newer gen.pollinations.ai/image/
+# API). Only meaningful together with a token; the keyless default is unchanged.
+IMAGE_GEN_API_BASE = os.getenv("IMAGE_GEN_API_BASE", "")
 
 
 def _generate_image_file(prompt: str) -> str:
@@ -956,20 +964,27 @@ def _generate_image_file(prompt: str) -> str:
     import uuid
     from urllib.parse import quote
     full = f"photo of {prompt}, furniture product photo, plain background"
+    base = IMAGE_GEN_API_BASE or IMAGE_GEN_URL
+    headers = {"Authorization": f"Bearer {IMAGE_GEN_TOKEN}"} if IMAGE_GEN_TOKEN else None
+    if IMAGE_GEN_TOKEN:
+        print("[IMAGEGEN] using authenticated tier (API key set)")
     response = None
     last_reason = "unknown error"
     for attempt in range(1, IMAGE_GEN_ATTEMPTS + 1):
         # Self-throttle: the anonymous tier allows ~1 image per 45 s per IP,
-        # and a failed attempt still consumes the shared slot.
-        since = time.time() - _IMAGEGEN_STATE["last_success"]
-        if since < IMAGE_GEN_MIN_INTERVAL:
-            wait = min(IMAGE_GEN_MIN_INTERVAL - since + 1, 60)
-            print(f"[IMAGEGEN] self-throttle {wait:.0f}s (free tier: 1 image per "
-                  f"{IMAGE_GEN_MIN_INTERVAL:.0f}s per IP)")
-            time.sleep(wait)
+        # and a failed attempt still consumes the shared slot. An API key
+        # bypasses that budget, so skip the wait when one is configured.
+        if not IMAGE_GEN_TOKEN:
+            since = time.time() - _IMAGEGEN_STATE["last_success"]
+            if since < IMAGE_GEN_MIN_INTERVAL:
+                wait = min(IMAGE_GEN_MIN_INTERVAL - since + 1, 60)
+                print(f"[IMAGEGEN] self-throttle {wait:.0f}s (free tier: 1 image per "
+                      f"{IMAGE_GEN_MIN_INTERVAL:.0f}s per IP)")
+                time.sleep(wait)
         try:
-            response = requests.get(f"{IMAGE_GEN_URL}{quote(full)}",
+            response = requests.get(f"{base}{quote(full)}",
                                     params={"width": 512, "height": 512, "nologo": "true"},
+                                    headers=headers,
                                     timeout=90)
         except requests.RequestException as exc:
             last_reason = f"service unreachable ({exc.__class__.__name__})"

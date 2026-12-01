@@ -141,3 +141,48 @@ def test_free_limit_adapts_to_retry_after(client, monkeypatch):
     assert r.status_code == 200
     assert calls["n"] == 2
     assert 37 in [round(s) for s in slept], slept  # 35s reported + 2s margin
+
+
+def test_api_key_sends_bearer_header_and_skips_throttle(client, monkeypatch):
+    """When IMAGE_GEN_TOKEN is set, the request must carry the Authorization
+    header and the 45s anonymous-tier self-throttle must be skipped."""
+    c, out = client
+    seen = {}
+
+    def fake_get(url, params=None, headers=None, timeout=None):
+        seen["url"], seen["headers"] = url, headers
+        return _Resp(_png())
+
+    monkeypatch.setattr(main.requests, "get", fake_get)
+    monkeypatch.setattr(main, "IMAGE_GEN_TOKEN", "sk_test_key_123")
+    # A fresh success just happened: without a key this would trigger the
+    # 45s self-throttle sleep; with a key it must not.
+    monkeypatch.setattr(main, "IMAGE_GEN_MIN_INTERVAL", 45)
+    monkeypatch.setattr(main, "IMAGE_GEN_RETRY_DELAY", 10)
+    main._IMAGEGEN_STATE["last_success"] = __import__("time").time()
+    slept = []
+    import time as real_time
+    monkeypatch.setattr(real_time, "sleep", lambda s: slept.append(s))
+
+    r = c.post("/generate_image", data={"prompt": "a red velvet sofa"})
+    assert r.status_code == 200
+    assert seen["headers"] == {"Authorization": "Bearer sk_test_key_123"}
+    assert slept == [], slept
+    assert len(list(out.glob("*.jpg"))) == 1
+
+
+def test_api_key_uses_custom_base_url(client, monkeypatch):
+    """IMAGE_GEN_API_BASE overrides the endpoint (e.g. gen.pollinations.ai)."""
+    c, _ = client
+    seen = {}
+
+    def fake_get(url, params=None, headers=None, timeout=None):
+        seen["url"] = url
+        return _Resp(_png())
+
+    monkeypatch.setattr(main.requests, "get", fake_get)
+    monkeypatch.setattr(main, "IMAGE_GEN_TOKEN", "sk_test_key_123")
+    monkeypatch.setattr(main, "IMAGE_GEN_API_BASE", "https://gen.pollinations.ai/image/")
+    r = c.post("/generate_image", data={"prompt": "a red velvet sofa"})
+    assert r.status_code == 200
+    assert seen["url"].startswith("https://gen.pollinations.ai/image/")
