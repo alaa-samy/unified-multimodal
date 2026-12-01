@@ -23,6 +23,7 @@ class _Resp:
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "GENERATED_DIR", tmp_path)
+    monkeypatch.setattr(main, "IMAGE_GEN_RETRY_DELAY", 0)  # no real sleeps in tests
     return TestClient(main.app), tmp_path
 
 
@@ -80,3 +81,36 @@ def test_valid_png_with_wrong_content_type_is_rejected(client, monkeypatch):
     monkeypatch.setattr(main.requests, "get", lambda *a, **k: _Resp(_png(), 200, "text/html"))
     assert c.post("/generate_image", data={"prompt": "a red velvet sofa"}).status_code == 502
     assert list(out.glob("*.jpg")) == []
+
+def test_rate_limited_service_is_retried_then_succeeds(client, monkeypatch):
+    """The free API intermittently answers 503 'at its limit'; the endpoint must
+    retry and succeed on a later attempt instead of failing the first time."""
+    c, out = client
+    calls = {"n": 0}
+
+    def flaky_get(*a, **k):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return _Resp(b'{"error":"The Classic API is at its limit right now."}',
+                         503, "application/json")
+        return _Resp(_png())
+
+    monkeypatch.setattr(main.requests, "get", flaky_get)
+    r = c.post("/generate_image", data={"prompt": "a red velvet sofa"})
+    assert r.status_code == 200
+    assert calls["n"] == 2
+    assert r.json()["image_url"]
+    assert len(list(out.glob("*.jpg"))) == 1
+
+
+def test_persistent_rate_limit_still_502(client, monkeypatch):
+    c, _ = client
+    monkeypatch.setattr(main, "IMAGE_GEN_ATTEMPTS", 2)
+
+    def always_503(*a, **k):
+        return _Resp(b'{"error":"at its limit"}', 503, "application/json")
+
+    monkeypatch.setattr(main.requests, "get", always_503)
+    r = c.post("/generate_image", data={"prompt": "a red velvet sofa"})
+    assert r.status_code == 502
+    assert "busy" in r.json()["detail"].lower()
