@@ -936,17 +936,22 @@ async def search(
 # ============================================================
 IMAGE_GEN_URL = os.getenv("IMAGE_GEN_URL", "https://image.pollinations.ai/prompt/")
 MAX_GENERATED_BYTES = 8 * 1024 * 1024
-# The free generation API is shared and globally rate-limited: under load it
-# answers HTTP 503 "The Classic API is at its limit right now. Retry after
-# 10s". A single attempt therefore fails sporadically even when the service
-# is healthy, so we retry with a pause between attempts.
+# The free generation API is shared and rate-limited twice over:
+#   - globally: HTTP 503 "The Classic API is at its limit right now. Retry after 10s"
+#   - per IP:   HTTP 402 "Free limit reached: 1 image every 45 seconds per IP"
+# A single attempt therefore fails sporadically even when the service is
+# healthy. We self-throttle to the per-IP interval and, between attempts,
+# honor any "Retry after Ns" the service reports.
 IMAGE_GEN_ATTEMPTS = int(os.getenv("IMAGE_GEN_ATTEMPTS", "3"))
 IMAGE_GEN_RETRY_DELAY = float(os.getenv("IMAGE_GEN_RETRY_DELAY", "10"))
+IMAGE_GEN_MIN_INTERVAL = float(os.getenv("IMAGE_GEN_MIN_INTERVAL", "45"))
+_IMAGEGEN_STATE = {"last_success": 0.0}
 
 
 def _generate_image_file(prompt: str) -> str:
     """Blocking: request an image, validate it, store it, return the stored file name."""
     import io
+    import re as _re
     import time
     import uuid
     from urllib.parse import quote
@@ -954,6 +959,14 @@ def _generate_image_file(prompt: str) -> str:
     response = None
     last_reason = "unknown error"
     for attempt in range(1, IMAGE_GEN_ATTEMPTS + 1):
+        # Self-throttle: the anonymous tier allows ~1 image per 45 s per IP,
+        # and a failed attempt still consumes the shared slot.
+        since = time.time() - _IMAGEGEN_STATE["last_success"]
+        if since < IMAGE_GEN_MIN_INTERVAL:
+            wait = min(IMAGE_GEN_MIN_INTERVAL - since + 1, 60)
+            print(f"[IMAGEGEN] self-throttle {wait:.0f}s (free tier: 1 image per "
+                  f"{IMAGE_GEN_MIN_INTERVAL:.0f}s per IP)")
+            time.sleep(wait)
         try:
             response = requests.get(f"{IMAGE_GEN_URL}{quote(full)}",
                                     params={"width": 512, "height": 512, "nologo": "true"},
@@ -965,13 +978,18 @@ def _generate_image_file(prompt: str) -> str:
         else:
             ctype = response.headers.get("content-type", "")
             if response.status_code == 200 and ctype.startswith("image/"):
+                _IMAGEGEN_STATE["last_success"] = time.time()
                 break
-            snippet = "" if ctype.startswith("image/") else getattr(response, "text", "")[:160].replace("\n", " ")
+            body = "" if ctype.startswith("image/") else getattr(response, "text", "")[:300]
+            snippet = body[:160].replace("\n", " ")
             last_reason = f"service returned HTTP {response.status_code} ({ctype or 'no content-type'})"
             print(f"[IMAGEGEN] attempt {attempt}/{IMAGE_GEN_ATTEMPTS}: {last_reason} body={snippet!r}")
             response = None
-        if attempt < IMAGE_GEN_ATTEMPTS:
-            time.sleep(IMAGE_GEN_RETRY_DELAY)
+            if attempt < IMAGE_GEN_ATTEMPTS:
+                m = _re.search(r"[Rr]etry after (\d+)s", body)
+                delay = max(IMAGE_GEN_RETRY_DELAY, int(m.group(1)) + 2) if m else IMAGE_GEN_RETRY_DELAY
+                print(f"[IMAGEGEN] waiting {delay:.0f}s before next attempt")
+                time.sleep(delay)
     if response is None:
         raise HTTPException(502, detail=f"Image generation is busy right now ({last_reason}); please try again in a minute")
     if len(response.content) > MAX_GENERATED_BYTES:
