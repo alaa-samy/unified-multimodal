@@ -1,3 +1,8 @@
+> **STATUS DOCUMENT, NOT VERIFICATION EVIDENCE.** This file predates the
+> camera-ready paper and overstates several items (AR room placement, VLM
+> integration, evaluation completeness). For the accurate, code-verified
+> status of every feature see **[backend/REPRODUCIBILITY.md](backend/REPRODUCIBILITY.md)**.
+
 # Proposal vs. Implementation: Detailed Feature Mapping
 ## Research Protocol Requirements & Verification
 

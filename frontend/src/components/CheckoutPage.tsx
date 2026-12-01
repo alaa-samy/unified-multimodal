@@ -75,7 +75,7 @@ function Field({ label, value, onChange, placeholder, type = "text", half = fals
 }
 
 export function CheckoutPage({ onBack, onSuccess }: Props) {
-    const { items, totalPrice, totalItems } = useCart();
+    const { items, totalPrice, totalItems, sessionId } = useCart();
     const [step, setStep] = useState<Step>("shipping");
     const [shipping, setShipping] = useState<ShippingForm>(EMPTY_SHIPPING);
     const [payment, setPayment] = useState<PaymentForm>(EMPTY_PAYMENT);
@@ -96,10 +96,21 @@ export function CheckoutPage({ onBack, onSuccess }: Props) {
 
     async function placeOrder() {
         setPlacing(true);
-        // Simulate network delay
-        await new Promise(r => setTimeout(r, 1800));
-        const orderId = "ORD-" + Math.random().toString(36).slice(2, 8).toUpperCase();
-        onSuccess(orderId);
+        // Place the order through the backend's simulated-order route (the
+        // cart items were already synced to it via /checkout/cart/add).
+        // Payment stays simulated: no card data is transmitted.
+        const apiUrl = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8000";
+        try {
+            const res = await fetch(`${apiUrl}/checkout/order?session_id=${encodeURIComponent(sessionId)}`, { method: "POST" });
+            if (!res.ok) throw new Error(`order failed (${res.status})`);
+            const data = await res.json();
+            onSuccess(String(data.order_id));
+            return;
+        } catch {
+            // Backend unreachable: keep the demo completable with a local id.
+            await new Promise(r => setTimeout(r, 800));
+            onSuccess("ORD-" + Math.random().toString(36).slice(2, 8).toUpperCase());
+        }
     }
 
     const shippingValid = Object.values(shipping).every(v => v.trim() !== "");
