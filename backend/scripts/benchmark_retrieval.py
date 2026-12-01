@@ -49,7 +49,7 @@ K_NDCG = 10
 
 def load_catalog_and_model():
     import faiss  # noqa: F401  (required to read the index)
-    from embedding_backend import encode_text, load_embedding_model
+    from embedding_backend import DEFAULT_MODEL, encode_text, load_embedding_model
     from search_core import CatalogIndex
 
     import torch
@@ -59,11 +59,35 @@ def load_catalog_and_model():
     id_map = np.load(str(DATA_DIR / "id_map.npy"))
     matrix = index.reconstruct_n(0, index.ntotal)          # same path as main.py
     rows = [products[int(pid)] for pid in id_map]
+
+    # The index must have been built with the SAME encoder this benchmark uses;
+    # a SigLIP-built index queried with CLIP text vectors would silently
+    # produce meaningless scores (different embedding spaces).
+    meta_path = DATA_DIR / "index_metadata.json"
+    if meta_path.exists():
+        recorded = json.loads(meta_path.read_text(encoding="utf-8")).get("embedding_model", "")
+    else:
+        recorded = "(no index_metadata.json -- rebuild the index to record it)"
+    expected = "openai/clip-vit-large-patch14" if DEFAULT_MODEL in ("clip",) else DEFAULT_MODEL
+    if recorded != expected:
+        raise SystemExit(
+            f"[BENCH] ABORT: the image index was built with '{recorded}' but this "
+            f"benchmark would query it with '{expected}'. Rebuild first:\n"
+            f"    EMBEDDING_MODEL={'clip' if DEFAULT_MODEL == 'clip' else DEFAULT_MODEL} "
+            f"python preprocess_pix3d.py\n"
+            f"(cross-encoder queries would silently produce garbage numbers.)"
+        )
     catalog = CatalogIndex(matrix, rows)
 
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+    if "clip-vit-large" in DEFAULT_MODEL or DEFAULT_MODEL == "clip":
+        print("[BENCH] loading CLIP ViT-L/14 ... (first run downloads ~1.7 GB; "
+              "cached afterwards -- watch ~/.cache/huggingface if this seems stuck)",
+              flush=True)
+    else:
+        print(f"[BENCH] loading embedding model {DEFAULT_MODEL} ...", flush=True)
     model, processor, model_name = load_embedding_model(device)
-    print(f"[BENCH] model={model_name} catalog={len(rows)} device={device}")
+    print(f"[BENCH] model ready: {model_name} | catalog={len(rows)} | device={device}", flush=True)
     return catalog, model, processor, model_name, encode_text, device
 
 
@@ -189,11 +213,11 @@ def main() -> None:
     if args.build_queries or not QUERIES_PATH.exists():
         queries = build_query_set(products)
         QUERIES_PATH.write_text(json.dumps(queries, indent=2), encoding="utf-8")
-        print(f"[BENCH] wrote {len(queries)} fixed queries -> {QUERIES_PATH}")
+        print(f"[BENCH] wrote {len(queries)} fixed queries -> {QUERIES_PATH}", flush=True)
         if args.build_queries:
             return
     queries = json.loads(QUERIES_PATH.read_text(encoding="utf-8"))
-    print(f"[BENCH] fixed query set: {len(queries)} queries from {QUERIES_PATH.name}")
+    print(f"[BENCH] fixed query set: {len(queries)} queries from {QUERIES_PATH.name}", flush=True)
 
     catalog, model, processor, model_name, encode_text, device = load_catalog_and_model()
     per_query = run(catalog, model, processor, model_name, encode_text, device, queries)
