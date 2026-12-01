@@ -46,7 +46,11 @@ function saveSurveys(s: SurveyResponse[]) {
     localStorage.setItem(SURVEYS_KEY, JSON.stringify(s));
 }
 
-// ── Seed realistic baseline data for demo ────────────────────
+// ── SYNTHETIC DEMO DATA ────────────────────────────────────────
+// The values below are RANDOMLY GENERATED placeholders so the dashboard is
+// not empty on first open. They are NOT participant data and must never be
+// reported as study results. Real sessions/surveys replace them as they are
+// collected; use "Reset demo data" to clear them.
 function seedData() {
     const existing = loadSessions();
     if (existing.length > 0) return;
@@ -334,6 +338,7 @@ export default function EvaluationDashboard() {
                     <div>
                         <h1 className="text-xl font-bold tracking-tight text-white">
                             MULTIVIEW <span className="text-violet-400">Evaluation Framework</span>
+                            <span className="ml-3 rounded-full border border-amber-500/40 bg-amber-500/10 px-2.5 py-1 text-[11px] font-semibold text-amber-400">Demo data — not participant results</span>
                         </h1>
                         <p className="text-xs text-slate-500 mt-0.5">
                             Chapter 4 · System Evaluation & User Study · {new Date().toLocaleDateString()}

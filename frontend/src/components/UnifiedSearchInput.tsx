@@ -4,7 +4,7 @@ import { useState, useRef, useEffect } from "react";
 import { Square } from "lucide-react";
 
 interface UnifiedSearchInputProps {
-  onSearch: (data: { query: string; image: File | null; voiceText: string }) => void;
+  onSearch: (data: { query: string; image?: File | null; images?: File[]; voiceText: string }) => void;
   loading: boolean;
   searchCancelable: boolean;
   onCancelSearch: () => void;
@@ -216,7 +216,9 @@ export function UnifiedSearchInput({ onSearch, loading, searchCancelable, onCanc
     if (!query.trim() && imageFiles.length === 0 && !trimmedVoiceText) return;
 
     // Capture current values before clearing
-    const submitData = { query: query.trim(), image: imageFiles[0] || null, voiceText: trimmedVoiceText };
+    // Submit every selected image: the backend averages multiple normalized
+// image embeddings ("search with one or more uploaded images" in the paper).
+const submitData = { query: query.trim(), images: imageFiles, voiceText: trimmedVoiceText };
 
     // Clear inputs immediately so UI feels responsive
     clearAll();
