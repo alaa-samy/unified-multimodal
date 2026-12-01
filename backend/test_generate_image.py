@@ -18,12 +18,14 @@ def _png(size=(16, 16)):
 class _Resp:
     def __init__(self, content=b"", status=200, ctype="image/png"):
         self.content, self.status_code, self.headers = content, status, {"content-type": ctype}
+        self.text = content.decode(errors="replace") if isinstance(content, (bytes, bytearray)) else str(content)
 
 
 @pytest.fixture()
 def client(tmp_path, monkeypatch):
     monkeypatch.setattr(main, "GENERATED_DIR", tmp_path)
-    monkeypatch.setattr(main, "IMAGE_GEN_RETRY_DELAY", 0)  # no real sleeps in tests
+    monkeypatch.setattr(main, "IMAGE_GEN_RETRY_DELAY", 0)   # no real sleeps in tests
+    monkeypatch.setattr(main, "IMAGE_GEN_MIN_INTERVAL", 0)  # disable self-throttle in tests
     return TestClient(main.app), tmp_path
 
 
@@ -114,3 +116,28 @@ def test_persistent_rate_limit_still_502(client, monkeypatch):
     r = c.post("/generate_image", data={"prompt": "a red velvet sofa"})
     assert r.status_code == 502
     assert "busy" in r.json()["detail"].lower()
+
+
+def test_free_limit_adapts_to_retry_after(client, monkeypatch):
+    """A 402 'Free limit reached ... Retry after 35s' must be waited out
+    (using the reported delay) rather than retried after a fixed 10s."""
+    c, out = client
+    calls = {"n": 0}
+
+    def limited_get(*a, **k):
+        calls["n"] += 1
+        if calls["n"] == 1:
+            return _Resp(b'{"error":{"code":"FREE_LIMIT","message":"Free limit reached: '
+                         b'1 image every 45 seconds per IP. Retry after 35s"}}',
+                         402, "application/json")
+        return _Resp(_png())
+
+    monkeypatch.setattr(main.requests, "get", limited_get)
+    monkeypatch.setattr(main, "IMAGE_GEN_RETRY_DELAY", 10)
+    slept = []
+    import time as real_time  # main.py imports time inside the function, so the
+    monkeypatch.setattr(real_time, "sleep", lambda s: slept.append(s))  # global module is used
+    r = c.post("/generate_image", data={"prompt": "a red velvet sofa"})
+    assert r.status_code == 200
+    assert calls["n"] == 2
+    assert 37 in [round(s) for s in slept], slept  # 35s reported + 2s margin
